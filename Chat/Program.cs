@@ -1,88 +1,56 @@
-﻿using System;
-using System.Net;
-using System.Net.Sockets;
-using System.IO;
 using System.Text;
-using System.Linq.Expressions;
-using Chat;
-using System.Threading.Channels;
 
 namespace Chat;
+
 class Program
 {
-    static void Main() 
+    static void Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Console.WriteLine("Choose role");
-        string[] roles = { "1. Server", "2. Client" };
-        foreach (var item in roles)
-        {
-            Console.WriteLine(item);
-        }
-        var role = Convert.ToInt32(Console.ReadLine()); 
-        Console.WriteLine("Input port");
-        var port = Convert.ToInt32(Console.ReadLine());
+        Console.InputEncoding = Encoding.UTF8;
+
+        int role = AskNumber("Choose role:\n1. Server\n2. Client", 1, 2);
+        int port = AskNumber($"Input port (0 = default {WorkWithFiles.DefaultPort})", 0, 65535);
+
         if (role == 1)
         {
-            Server server;
-            if (port == 0)
-            {
-                server = new Server();
-            }
-            else
-            {
-                server = new Server(port);
-            }
-            RunningRole(server);
-        }
-        else if (role == 2)
-        {
-            Client client;
-            Console.WriteLine("Input ip");
-            string ip = Console.ReadLine();
-            if (port == 0)
-            {
-                client = new Client(ip);
-            }
-            else
-            {
-                client =  new Client(ip, port);
-            }
-            RunningRole(client);
+            RunningRole(new Server(port));
         }
         else
         {
-            throw new FormatException("Wrong format");
+            string host = AskText("Input server IP address or host name");
+            RunningRole(new Client(host, port));
         }
     }
-    static void RunningRole(IСhat role)
+
+    static void RunningRole(IChat role)
     {
-        string[] options = { "1.Start chat", "2. Show chat", "3. Show all chats", "4. Delete chat", "5. Stop program","6. Clear console"};
+        const string menu =
+            "Choose option\n" +
+            "1. Start chat\n" +
+            "2. Show chat\n" +
+            "3. Show all chats\n" +
+            "4. Delete chat\n" +
+            "5. Stop program\n" +
+            "6. Clear console";
+
         bool isWorking = true;
         while (isWorking)
         {
-            Console.WriteLine("Choose option");
-            foreach (var item in options)
-            {
-                Console.WriteLine(item);
-            }
-            int choise = Convert.ToInt32(Console.ReadLine());
-            switch (choise)
+            int choice = AskNumber(menu, 1, 6);
+            switch (choice)
             {
                 case 1:
                     role.StartChat();
                     break;
                 case 2:
-                    Console.WriteLine("Input chat name \t Format: dd-MM-yyyy");
-                    string chatName = Console.ReadLine();
-                    var chat = role.GetChat(chatName);
-                    if(chat == null)
+                    var chat = role.GetChat(AskText("Input chat name (format: dd-MM-yyyy)"));
+                    if (chat != null)
                     {
-                        break;
-                    }
-                    foreach (var item in chat.Messages)
-                    {
-                        Console.WriteLine(item);
+                        foreach (var line in chat.Messages)
+                        {
+                            Console.WriteLine(line);
+                        }
                     }
                     break;
                 case 3:
@@ -91,15 +59,13 @@ class Program
                     {
                         Console.WriteLine("No chats in history");
                     }
-                    foreach (var item in chats)
+                    foreach (var name in chats)
                     {
-                        Console.WriteLine(item);
+                        Console.WriteLine(name);
                     }
                     break;
                 case 4:
-                    Console.WriteLine("Input chat name \t Format: dd-MM-yyyy");
-                    var chatToDelete = Console.ReadLine();
-                    role.DeleteChat(chatToDelete);
+                    role.DeleteChat(AskText("Input chat name (format: dd-MM-yyyy)"));
                     break;
                 case 5:
                     isWorking = false;
@@ -111,5 +77,45 @@ class Program
             }
         }
     }
-}
 
+    // Keeps asking until the user enters a whole number in [min, max].
+    static int AskNumber(string prompt, int min, int max)
+    {
+        while (true)
+        {
+            Console.WriteLine(prompt);
+            var line = ReadLineOrExit();
+            if (int.TryParse(line.Trim(), out int value) && value >= min && value <= max)
+            {
+                return value;
+            }
+            Console.WriteLine($"Please enter a number between {min} and {max}.");
+        }
+    }
+
+    // Keeps asking until the user enters something non-empty.
+    static string AskText(string prompt)
+    {
+        while (true)
+        {
+            Console.WriteLine(prompt);
+            var line = ReadLineOrExit().Trim();
+            if (line.Length > 0)
+            {
+                return line;
+            }
+            Console.WriteLine("Input cannot be empty.");
+        }
+    }
+
+    // If the input stream is closed (Ctrl+D / Ctrl+Z), leave quietly instead of looping forever.
+    static string ReadLineOrExit()
+    {
+        var line = Console.ReadLine();
+        if (line == null)
+        {
+            Environment.Exit(0);
+        }
+        return line;
+    }
+}
