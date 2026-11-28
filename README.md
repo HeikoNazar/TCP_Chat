@@ -1,52 +1,129 @@
-# Chat
+# TCP Chat
 
-В цій курсовій роботі реалізовано базовий чат між двома комп'ютерами в локальній мережі , під'єднаними через TCP протокол. 
+A simple console chat between two computers on the same local network, built in C# on top of raw TCP sockets. One instance runs as the **server**, the other as the **client**. Both sides can send messages at any time. Messages are filtered for banned words and saved to daily text files, which you can read or delete from the menu.
 
-TCP(Transmission Control Protocol) – протокол передачі даних по мережі, який працює разом з протоколом IP. 
+This started as a university coursework project and is a small example of `TcpListener`, `TcpClient`, streams, a background receive task and basic file I/O in .NET.
 
-IP (nternet Protocol) — протокол мережевого рівня для передавання датаграм між мережами.
+## Features
 
+- One-to-one chat over TCP (server and client roles)
+- **Both sides can send at any time**, with no waiting for the other's turn
+- UTF-8 support, so Ukrainian and other non-Latin text works
+- Banned-word filter (whole words, any case, punctuation allowed): `stupid!` becomes `*****!`
+- Chat history saved automatically, one file per day
+- Menu to view a chat, list all chats and delete a chat
+- Default port `8888`, or any port from 1 to 65535
+- Validated input: a wrong value asks again instead of crashing
 
-## Функціонал:
-- Надсилання повідомлень
-- Запис повідомлень у файл
-- Видалення чату
-- Перегляд історії чату в консолі
+## Tech stack
 
-### Початок роботи
-Користувач потрапляє в початкове меню з вибором: бути сервером чи клієнтом. Далі потрібно ввести порт до якого підключитись або 0 - це означає що підключення буде на предбачений порт (8888), і Ip-адресу, якщо був вибраний режим клієнта.
-## Основне меню
-Після вибору режиму роботи потрапляємо до меню вибоу: 
-1. Start Chat
-2. Show chat
-3. Show all chats
-4. Delete chat
-5. Stop program
-6. Clear Console
-## З'днання з клієнтом
-Якщо користувач вибрав режим сервер, тоді з'явиться рядок, в якому сказано, що сервер запущено за Ip-адресою і портом, та очікування клієнта. Далі клієнт має під'єднатись за вказаною адресою і портом. Якщо клієнт під'єднався з'явиться відповідне повідомлення. Щоб розпочати надсилати потрібно натиснути Enter. Щоб закінчити Escape.
-## З'днання з сервером
-Якщо був обраний режим клієнта, при успішному під'єднанні з'явиться повідомлення Connected to server, якщо не вийшло під'єднатись отримажмо Probelms with connection і потрапимо в головне меню. Коли сервер відпрать повідомлення, ми зможемо його побачити, а потім натиснувши Enter відправити повідомлення, або вийти через клавішу Escape.
-## Перегляд чату(GetChat)
-Незалежно від режиму, можна переглянути історію чату. Для цього використовужться метод GetChat(string chatName), який повертає об'єкт класу Chat, chatName має бути датою у форматі dd-MM-yyyy. Якщо неправильний формат або дата, отримаємо "No chat with {chatName} name" та результатом буде null.
-## Перегяд існуючих чатів(GetAllChats)
-Отримуємо масив існуючих чатів. Якщо немає папка ChatsHistory пуста, результатом буде пустий масив, а в консоль буде виведено No chats in history.
-## Видалення чату(DeleteChat)
-Щоб видалити чат потрібно ввести його назву без розширення. Якщо існує відповідний файл, його буде видалено, якщо ні - No chat with {chatName} name
-## Зупинити програму 
-Зупиняє програму
-## Очистити консоль
-Очищує консоль
-## Зв'язок класів та інтерфейсів
-![UML Diagram](doc/clasess-diagram.svg)
+- C# / .NET 8
+- `System.Net.Sockets` (`TcpListener`, `TcpClient`, `NetworkStream`)
+- Visual Studio solution (`Chat.sln`), also builds with the .NET CLI
 
-- BasicFunctionWithChat - це методи для роботи з чатом(файлом), вони включають DeleteChat(string chatName), GetAllChats(), GetChat(string chatName).
-- WorkWithFiles - був створений, щоб запобігти дублюванню коду, так як Server і Client містять схожі методи і поля.
-## Надсидання повідомлення
-![UML Diagram](doc/plantuml-diagram.svg)
-- Повідомлення записуються у файл у форматі "{dateTimeNow} {Sender}: {Content}"
-- Ім'я кожного чату(файлу) це дата коли чат було розпочато
-### To Do list
-- можливість асинхроного надсилання даних, без очіквання сервера/клієнта
-- під'єднання декількох клієнтів
-- вийти за межі LAN
+## Getting started
+
+### Requirements
+
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Two computers on the same network (or two terminals on one machine)
+
+### Build and run
+
+```bash
+cd TCP_Chat
+dotnet run --project Chat
+```
+
+Run it on both computers. Start the **server first**, then the client.
+
+### Step by step
+
+1. **Server:** choose `1. Server`, enter a port (`0` = default `8888`), then `1. Start chat`. The server prints every IPv4 address it can be reached on and waits for a client. Press **Esc** to cancel waiting.
+2. **Client:** choose `2. Client`, enter the same port and the server's IP address (or host name), then `1. Start chat`. You should see `Connected to server`.
+3. **Chatting:** type a message and press **Enter** to send it. Incoming messages appear above the line you are typing. Press **Esc** or type `/exit` to leave the chat and return to the menu.
+
+If the client cannot connect within 5 seconds, it prints a message and returns to the menu.
+
+### Menu
+
+| Option | What it does |
+| --- | --- |
+| 1. Start chat | Starts the server or connects the client |
+| 2. Show chat | Prints a saved chat. Enter the name as a date, `dd-MM-yyyy` |
+| 3. Show all chats | Lists saved chats, oldest first |
+| 4. Delete chat | Deletes a saved chat by name (date, without `.txt`) |
+| 5. Stop program | Closes the connection and exits |
+| 6. Clear console | Clears the screen |
+
+## Chat history
+
+Messages are saved to `ChatHistory/dd-MM-yyyy.txt`, relative to the folder you run the program from, one line per message:
+
+```
+2025-06-05 17:48:12 Server: Hello!
+2025-06-05 17:48:20 Client: Hi, how are you?
+```
+
+Set the `CHAT_HISTORY_DIR` environment variable to use a different folder.
+
+### Testing on one computer
+
+Server and client both write to the history folder, so on one machine they would write into the same file and every message would appear twice. Give each its own folder:
+
+```bash
+# terminal 1 (server)
+CHAT_HISTORY_DIR=./history-server dotnet run --project Chat
+
+# terminal 2 (client): use 127.0.0.1 as the IP
+CHAT_HISTORY_DIR=./history-client dotnet run --project Chat
+```
+
+On Windows PowerShell: `$env:CHAT_HISTORY_DIR = ".\history-server"` before `dotnet run`.
+
+## How it works
+
+Each side runs a `ChatSession`: a background task reads incoming lines from the network stream while the main thread reads keys from the console. This is what makes messaging asynchronous. Messages are sent as UTF-8 text lines. The sender masks banned words before sending, and the receiver masks them again, so history files on both sides contain filtered text.
+
+## Project structure
+
+```
+TCP_Chat/
+├── Chat.sln
+├── Chat/
+│   ├── Program.cs            # Entry point, role selection, main menu, input validation
+│   ├── IChat.cs              # Interface shared by Server and Client
+│   ├── Networking/
+│   │   ├── Server.cs         # Listens for a client (TcpListener)
+│   │   ├── Client.cs         # Connects to a server (TcpClient)
+│   │   └── ChatSession.cs    # Live conversation: receive task + console input
+│   ├── Storage/
+│   │   └── WorkWithFiles.cs  # Base class: connection state and chat history (save, get, list, delete)
+│   └── Models/
+│       ├── Message.cs        # Message model + banned-word filter
+│       └── Chat.cs           # A saved chat loaded from a history file
+└── doc/                      # Diagrams from the original version
+```
+
+Folders are only for organisation: all classes share the `Chat` namespace, so moving a file between folders needs no code changes.
+
+The diagrams in `doc/` show the original turn-based design. `ChatSession` was added later and is not in them.
+
+## Known limitations
+
+- **One client at a time.**
+- **No encryption.** Traffic and history files are plain text. Do not use it for anything sensitive.
+- **Local network only.** To chat over the internet you would need port forwarding or a VPN (for example Tailscale).
+- **Basic console UI.** Very long messages that wrap across several lines can make the input line redraw imperfectly.
+- The word filter is a fixed list in `Message.cs`.
+
+## Roadmap
+
+- [ ] Support multiple clients
+- [ ] Encryption (for example `SslStream`)
+- [ ] Easier connection outside the local network
+- [ ] Unit tests for `Message` and the history methods
+
+## License
+
+No license file is included yet. Add one (for example MIT) if you want others to reuse the code.
